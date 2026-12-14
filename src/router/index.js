@@ -29,6 +29,7 @@ const AdminUsers = () => import("../views/AdminUsers.vue");
 const Notifications = () => import("../views/Notifications.vue");
 const TransportKpis = () => import("../views/TransportKpis.vue");
 const FinishRoutes = () => import("../views/FinishRoutes.vue");
+const IsolaInvoices = () => import("../views/IsolaInvoices.vue");
 
 const ROUTER_SESSION_TIMEOUT_MS = Number(import.meta.env.VITE_ROUTER_SESSION_TIMEOUT_MS || 9000);
 const ADMIN_ROLE = "admin";
@@ -124,6 +125,7 @@ const routes = [
   { path: "/internal/dev/client-location-reports", redirect: "/fix-client-address" },
   { path: "/internal/dev/dispatch-issue-reports", component: DispatchIssueReports, meta: { requiresAdmin: true } },
   { path: "/internal/dev/client-cleanup", component: ClientCleanup, meta: { requiresAdmin: true } },
+  { path: "/isola-invoices", component: IsolaInvoices, meta: { requiresAdmin: true } },
 ];
 
 const router = createRouter({

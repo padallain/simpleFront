@@ -33,6 +33,8 @@ const selectedMonth = ref(getCurrentMonthValue());
 const periodLabel = ref("");
 const overview = ref(createEmptyOverview());
 const drivers = ref([]);
+const markingDeclines = ref([]);
+const markingComparison = ref({ previousPeriodLabel: "", currentPeriodLabel: "" });
 const monthlyHistory = ref([]);
 const topDriver = ref(null);
 const loading = ref(false);
@@ -81,6 +83,7 @@ async function loadAnalytics() {
     if (!response.ok) {
       overview.value = createEmptyOverview();
       drivers.value = [];
+      markingDeclines.value = [];
       monthlyHistory.value = [];
       topDriver.value = null;
       periodLabel.value = "";
@@ -90,6 +93,8 @@ async function loadAnalytics() {
 
     overview.value = result?.overview || createEmptyOverview();
     drivers.value = Array.isArray(result?.drivers) ? result.drivers : [];
+    markingDeclines.value = Array.isArray(result?.markingDeclines) ? result.markingDeclines : [];
+    markingComparison.value = result?.markingComparison || { previousPeriodLabel: "", currentPeriodLabel: "" };
     monthlyHistory.value = Array.isArray(result?.monthlyHistory) ? result.monthlyHistory : [];
     topDriver.value = result?.topDriver || null;
     periodLabel.value = result?.period?.label || selectedMonth.value;
@@ -99,6 +104,7 @@ async function loadAnalytics() {
   } catch (error) {
     overview.value = createEmptyOverview();
     drivers.value = [];
+    markingDeclines.value = [];
     monthlyHistory.value = [];
     topDriver.value = null;
     periodLabel.value = "";
@@ -287,6 +293,46 @@ onMounted(() => {
           </div>
         </section>
       </div>
+
+      <section class="panel marking-report-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Seguimiento de marcación</p>
+            <h2>Choferes con caída frente al mes anterior</h2>
+            <p class="marking-report-note">
+              {{ markingComparison.currentPeriodLabel || selectedMonth }} comparado con {{ markingComparison.previousPeriodLabel || 'el mes anterior' }}.
+              Solo se incluyen choferes con clientes asignados en ambos meses.
+            </p>
+          </div>
+          <span class="panel-badge panel-badge-alert">{{ formatInteger(markingDeclines.length) }} con caída</span>
+        </div>
+
+        <div v-if="markingDeclines.length" class="marking-decline-list">
+          <article v-for="driver in markingDeclines" :key="driver.driverId" class="marking-decline-row">
+            <div class="marking-driver-name">
+              <strong>{{ driver.driverName || driver.driverId }}</strong>
+              <small>ID {{ driver.driverId }}</small>
+            </div>
+            <div class="marking-rate">
+              <span>Marcación</span>
+              <strong>{{ driver.previousMarkedRate }}% <span aria-hidden="true">→</span> {{ driver.currentMarkedRate }}%</strong>
+              <small>{{ driver.changePoints }} puntos · {{ driver.currentMarkedCount }} de {{ driver.currentAssignedCount }} clientes ahora</small>
+            </div>
+            <div class="marking-stop-list">
+              <span>Pendientes en el mes</span>
+              <template v-if="driver.unmarkedStops.length">
+                <small v-for="stop in driver.unmarkedStops" :key="`${driver.driverId}-${stop.routeLabel}-${stop.clientId}`">
+                  {{ stop.clientName }} · {{ stop.routeLabel }}
+                </small>
+              </template>
+              <small v-else>No tiene paradas pendientes</small>
+            </div>
+          </article>
+        </div>
+        <div v-else class="empty-panel">
+          No hay choferes con una caída de marcación y clientes asignados en ambos meses.
+        </div>
+      </section>
 
       <section v-if="overview.lowestClientSaver" class="panel low-saver-panel">
         <div class="panel-header">
@@ -954,6 +1000,52 @@ h1 {
   padding: 1rem;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.04);
+}
+
+.marking-report-note {
+  margin: 0.5rem 0 0;
+  color: rgba(255, 247, 237, 0.68);
+}
+
+.marking-decline-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.marking-decline-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(220px, 0.9fr) minmax(240px, 1.4fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.marking-driver-name,
+.marking-rate,
+.marking-stop-list {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.marking-driver-name small,
+.marking-rate span,
+.marking-rate small,
+.marking-stop-list span,
+.marking-stop-list small {
+  color: rgba(255, 247, 237, 0.68);
+}
+
+.marking-rate strong {
+  color: #ffb261;
+}
+
+@media (max-width: 820px) {
+  .marking-decline-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1100px) {

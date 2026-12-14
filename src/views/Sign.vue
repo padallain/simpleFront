@@ -66,7 +66,6 @@
             {{ isSubmitting ? "Enviando solicitud..." : "Solicitar acceso" }}
           </button>
         </form>
-
         <p class="auth-switch">
           Ya tienes una cuenta?
           <a href="#" @click.prevent="goToLogin">Iniciar sesion</a>

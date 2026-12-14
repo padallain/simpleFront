@@ -623,10 +623,6 @@ function applyMirroredRouteOrder() {
   editableStops.value = normalizeEditableStopOrder(nextStops);
   draggedStopIndex.value = -1;
   dragOverStopIndex.value = -1;
-  errorMessage.value = "";
-  feedback.value = normalizedPriorityId
-    ? `Orden espejo aplicado con prioridad en ${priorityStopLabel.value}.`
-    : "Orden espejo aplicado sin cliente prioritario.";
 }
 
 function normalizeEditableStopOrder(stops) {
@@ -929,7 +925,7 @@ async function loadDriverRouteById(routeId) {
   }
 }
 
-async function updateDispatch(stop, dispatched) {
+async function updateDispatch(stop, dispatched, received) {
   if (!routeData.value?._id) {
     return;
   }
@@ -944,7 +940,7 @@ async function updateDispatch(stop, dispatched) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ dispatched, sucursal: stop.sucursal || '', stopKey: getStopKey(stop) }),
+      body: JSON.stringify({ dispatched, received, sucursal: stop.sucursal || '', stopKey: getStopKey(stop) }),
     });
     const result = await response.json().catch(() => null);
 
@@ -954,9 +950,9 @@ async function updateDispatch(stop, dispatched) {
     }
 
     syncRouteCollection(result?.route || routeData.value);
-    feedback.value = dispatched
-      ? `Cliente ${stop.clientId} marcado como despachado.`
-      : `Cliente ${stop.clientId} marcado como pendiente.`;
+    feedback.value = typeof received === 'boolean'
+      ? (received ? `Recepción registrada para el cliente ${stop.clientId}.` : `Recepción retirada para el cliente ${stop.clientId}.`)
+      : (dispatched ? `Cliente ${stop.clientId} marcado como despachado.` : `Cliente ${stop.clientId} marcado como pendiente.`);
   } catch (error) {
     errorMessage.value = `Error actualizando despacho: ${error.message}`;
   } finally {
@@ -1065,7 +1061,7 @@ async function submitDispatchIssue(stop) {
       return;
     }
 
-    const successMessage = `Novedad registrada con folio ${result?.reportId || "generado"}.`;
+    const successMessage = `Novedad registrada with folio ${result?.reportId || "generado"}.`;
     feedback.value = `Se registro una novedad para el cliente ${stop.clientId}.`;
     resetIssueForm(stop);
     ensureIssueForm(stop).feedback = successMessage;
@@ -1074,6 +1070,28 @@ async function submitDispatchIssue(stop) {
   } finally {
     ensureIssueForm(stop).submitting = false;
   }
+}
+
+function formatDateTime(value) {
+  if (!value) return 'Sin registrar';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Sin registrar' : date.toLocaleString('es-VE', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function formatDispatchDuration(startValue, endValue) {
+  if (!startValue) return 'Pendiente de despacho';
+  const start = new Date(startValue);
+  const end = endValue ? new Date(endValue) : new Date();
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Sin dato';
+  const minutes = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  const parts = [];
+  if (days) parts.push(`${days} d`);
+  if (hours) parts.push(`${hours} h`);
+  if (!days && !hours) parts.push(`${mins} min`);
+  return parts.join(' ');
 }
 
 onMounted(async () => {
@@ -1536,6 +1554,13 @@ watch(
                     @click="updateDispatch(stop, !stop.dispatched)"
                   >
                     {{ stop.dispatched ? "Marcar pendiente" : "Marcar despachado" }}
+                  </button>
+                  <button
+                    class="secondary-button"
+                    :disabled="updatingKey === `stop:${getStopKey(stop)}`"
+                    @click="updateDispatch(stop, stop.dispatched, !stop.receivedAt)"
+                  >
+                    {{ stop.receivedAt ? 'Anular recepción' : 'Registrar recepción' }}
                   </button>
                 </div>
               </div>
@@ -2082,7 +2107,7 @@ watch(
   border: 1px solid rgba(248, 113, 113, 0.34);
   background: rgba(127, 29, 29, 0.22);
   display: grid;
-  gap: 0.55rem;
+     gap: 0.55rem;
 }
 
 .remove-stop-popout p {
@@ -2140,7 +2165,7 @@ watch(
   max-height: min(46vh, 420px);
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 0.25rem;
+   padding-right: 0.25rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(159, 209, 255, 0.45) rgba(255, 255, 255, 0.08);
 }

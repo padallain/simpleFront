@@ -24,6 +24,7 @@ const PAGE_TITLES = {
   '/route-management': 'Gestión de Rutas',
   '/admin-users': 'Usuarios Admin',
   '/notifications': 'Notificaciones',
+  '/isola-invoices': 'Facturación ISOLA',
 }
 
 const currentPageTitle = computed(() => PAGE_TITLES[route.path] ?? '')
@@ -56,6 +57,7 @@ function goToAdminUsers()              { router.push('/admin-users') }
 function goToNotifications()           { router.push('/notifications') }
 function goToTransportKpis()           { router.push('/transport-kpis') }
 function goToFinishRoutes()            { router.push('/finish-routes') }
+function goToIsolaInvoices()            { router.push('/isola-invoices') }
 
 function goToDefaultLanding() {
   if (isWarehouseUser.value) {
@@ -171,6 +173,7 @@ watch(() => route.fullPath, () => {
             <button class="nav-chip" type="button" @click="goToWarehousePickerAnalytics">Análisis almacenistas</button>
             <button class="nav-chip" type="button" @click="goToNotifications">Notificaciones</button>
             <button class="nav-chip" type="button" @click="goToAdminUsers">Usuarios admin</button>
+            <button class="nav-chip" type="button" @click="goToIsolaInvoices">Facturación ISOLA</button>
           </div>
         </div>
       </div>
