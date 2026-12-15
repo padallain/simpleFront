@@ -7,6 +7,7 @@ const router = useRouter()
 const route = useRoute()
 
 const PAGE_TITLES = {
+  '/picking-supervision': 'Supervisor de picking',
   '/routes': 'Crear Ruta',
   '/transport-kpis': 'KPIs de Transporte',
   '/finish-routes': 'Terminar Ruta',
@@ -36,6 +37,7 @@ const expandedSection = ref(null)
 const isAdminUser = computed(() => Boolean(authUser.value?.isAdmin))
 const isDriverUser = computed(() => String(authUser.value?.role || '').toLowerCase() === 'chofer')
 const isWarehouseUser = computed(() => String(authUser.value?.role || '').toLowerCase() === 'almacenista')
+const isPickingSupervisor = computed(() => authUser.value?.role === 'supervisor_picking')
 
 function toggleSection(sectionKey) {
   expandedSection.value = expandedSection.value === sectionKey ? null : sectionKey
@@ -60,6 +62,10 @@ function goToFinishRoutes()            { router.push('/finish-routes') }
 function goToIsolaInvoices()            { router.push('/isola-invoices') }
 
 function goToDefaultLanding() {
+  if (isPickingSupervisor.value) {
+    router.push('/picking-supervision')
+    return
+  }
   if (isWarehouseUser.value) {
     router.push('/warehouse-picking')
     return
@@ -154,6 +160,7 @@ watch(() => route.fullPath, () => {
 
           <div v-if="expandedSection === 'logistica'" class="nav-section-panel">
             <button v-if="isAdminUser || isWarehouseUser" class="nav-chip" type="button" @click="goToWarehousePicking">Picking</button>
+            <button v-if="isAdminUser || isPickingSupervisor" class="nav-chip" type="button" @click="router.push('/picking-supervision')">Supervisor de picking</button>
             <button v-if="isAdminUser || isDriverUser" class="nav-chip" type="button" @click="goToClientReport">Arreglar direccion</button>
             <button v-if="isAdminUser" class="nav-chip" type="button" @click="goToDispatchControl">Dispatch control</button>
             <button v-if="isAdminUser" class="nav-chip" type="button" @click="goToVehicleMaintenance">Mantenimiento</button>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { fetchSession, getAuthState } from "../services/auth";
+import { pickingRequest } from '../services/pickingSupervisionApi';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
 const TODAY_DATE = new Date().toISOString().slice(0, 10);
@@ -8,6 +9,15 @@ const TODAY_DATE = new Date().toISOString().slice(0, 10);
 const sessionUser = ref(getAuthState().user || null);
 const numeroPedido = ref("");
 const numeroCajas = ref("");
+const idPicking = ref('');
+const zonaPicking = ref('');
+const metodoPicking = ref('Por pedido');
+const phoneAssignment = ref(null);
+const phoneHistory = ref([]);
+const pickingMethods = ref([]);
+const phoneBusy = ref(false);
+const phoneError = ref('');
+const canStartPicking = computed(() => Boolean(phoneAssignment.value?.active) && !phoneBusy.value);
 const summaryDate = ref(TODAY_DATE);
 
 const isSaving = ref(false);
@@ -46,6 +56,8 @@ function clearFieldError(field) {
 function validateForm() {
   const errors = [];
   resetFieldErrors();
+  if (!idPicking.value.trim() || !zonaPicking.value.trim()) errors.push('Indica ID y zona del picking.');
+  if (!canStartPicking.value) errors.push('Solicita al supervisor la asignacion de un telefono antes de iniciar el picking.');
 
   if (!responsableId.value.trim()) {
     const msg = "No se encontro la sesion del almacenista. Inicia sesion de nuevo.";
@@ -179,6 +191,9 @@ async function registrarPicking() {
     const payload = {
       numeroPedido: numeroPedido.value.trim(),
       numeroCajas: Number(numeroCajas.value),
+      idPicking: idPicking.value.trim(),
+      zonaPicking: zonaPicking.value.trim(),
+      metodoPicking: metodoPicking.value,
     };
 
     const response = await fetch(`${API_BASE_URL}/picking-reports`, {
@@ -230,9 +245,34 @@ async function registrarPicking() {
   }
 }
 
+async function loadPhone() {
+  phoneError.value = '';
+  phoneBusy.value = true;
+  try {
+    const result = await pickingRequest('/my-phone');
+    phoneAssignment.value = result.assignment;
+    phoneHistory.value = result.history || [];
+    pickingMethods.value = result.methods;
+  } catch (error) {
+    phoneAssignment.value = null;
+    phoneError.value = error.message;
+  } finally { phoneBusy.value = false; }
+}
+
+async function releasePhone() {
+  if (!phoneAssignment.value || !window.confirm('Confirmas que estas devolviendo este telefono?')) return;
+  phoneBusy.value = true;
+  try {
+    await pickingRequest(`/phones/${phoneAssignment.value._id}/release`, { method: 'PATCH' });
+    await loadPhone();
+  } catch (error) { phoneError.value = error.message; }
+  finally { phoneBusy.value = false; }
+}
+
 onMounted(() => {
   loadSessionUser();
   loadDailySummary();
+  loadPhone();
 });
 </script>
 
@@ -248,6 +288,17 @@ onMounted(() => {
       </div>
 
       <div class="form-card">
+        <section class="phone-custody">
+          <h2>Mi telefono de picking</h2>
+          <p v-if="phoneAssignment"><strong>{{ phoneAssignment.numeroTelefono }}</strong> · Entregado: {{ new Date(phoneAssignment.assignedAt).toLocaleString('es-VE') }}</p>
+          <p v-else>Sin telefono asignado.</p>
+          <button class="clear-btn" type="button" :disabled="phoneBusy" @click="loadPhone">Actualizar</button>
+          <button v-if="phoneAssignment" class="clear-btn" type="button" :disabled="phoneBusy" @click="releasePhone">Devolver telefono</button>
+          <p v-if="phoneError" role="alert">{{ phoneError }}</p>
+          <details v-if="phoneHistory.length"><summary>Mis entregas y devoluciones</summary>
+            <p v-for="assignment in phoneHistory" :key="assignment._id">{{ assignment.numeroTelefono }} · Entregado: {{ new Date(assignment.assignedAt).toLocaleString('es-VE') }} · {{ assignment.releasedAt ? `Devuelto: ${new Date(assignment.releasedAt).toLocaleString('es-VE')}` : 'En mi poder' }}</p>
+          </details>
+        </section>
         <div class="daily-summary-panel">
           <div class="daily-summary-header">
             <div>
@@ -307,6 +358,7 @@ onMounted(() => {
                 <div>
                   <strong>{{ report.numeroPedido }}</strong>
                   <p>{{ report.numeroCajas }} cajas</p>
+                  <p>{{ report.idPicking || 'ID no registrado' }} · {{ report.zonaPicking || 'Sin zona' }} · {{ report.metodoPicking || 'Sin metodo' }} · {{ report.numeroTelefono || 'Sin telefono' }}</p>
                 </div>
                 <span>{{ formatReportTime(report.fechaHoraRegistro) }}</span>
               </article>
@@ -332,7 +384,12 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="form-grid">
+        <p v-if="!canStartPicking" class="summary-error" role="status">No puedes iniciar el picking hasta que el supervisor te asigne un telefono.</p>
+        <fieldset class="form-grid picking-fields" :disabled="!canStartPicking || isSaving">
+          <label class="form-group">ID del picking<input v-model="idPicking" type="text" maxlength="100" required /></label>
+          <label class="form-group">Zona del picking<input v-model="zonaPicking" type="text" maxlength="100" required /></label>
+          <label class="form-group">Metodo de picking<select v-model="metodoPicking"><option v-for="method in pickingMethods" :key="method">{{ method }}</option></select></label>
+          <label class="form-group">Numero de telefono<input :value="phoneAssignment?.numeroTelefono || 'Sin asignar'" readonly /></label>
           <div class="form-group form-group-full">
             <label>Almacenista en sesion</label>
             <div class="session-pill" :class="{ 'session-pill-error': !responsableId }">
@@ -368,10 +425,10 @@ onMounted(() => {
             />
             <p v-if="fieldErrors.numeroCajas" class="field-error">{{ fieldErrors.numeroCajas }}</p>
           </div>
-        </div>
+        </fieldset>
 
         <div class="button-group">
-          <button class="save-btn" :disabled="isSaving" @click="registrarPicking">
+          <button class="save-btn" :disabled="isSaving || !canStartPicking" @click="registrarPicking">
             {{ isSaving ? "Registrando..." : "Registrar picking" }}
           </button>
           <button class="clear-btn" :disabled="isSaving" @click="resetForm">
@@ -421,6 +478,12 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.picking-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.picking-fields:disabled { opacity: .6; }
+.phone-custody { margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid #69958f; overflow-wrap: anywhere; }
+.phone-custody h2 { font-size: 20px; }
+.phone-custody button { margin: 4px 8px 8px 0; }
+.form-group select { width: 100%; min-height: 44px; padding: 10px; border: 1px solid #69958f; border-radius: 6px; background: white; color: #18372b; }
 .picking-page {
   min-height: 100vh;
   padding: 2rem 1rem 3rem;

@@ -21,6 +21,7 @@ const DispatchStatus = () => import("../views/DispatchStatus.vue");
 const DriverAnalytics = () => import("../views/DriverAnalytics.vue");
 const WarehousePickerAnalytics = () => import("../views/WarehousePickerAnalytics.vue");
 const WarehousePicking = () => import("../views/WarehousePicking.vue");
+const PickingSupervisor = () => import('../views/PickingSupervisor.vue');
 const ClientesCadena = () => import("../views/ClientesCadena.vue");
 const VehicleMaintenanceHistory = () => import("../views/VehicleMaintenanceHistory.vue");
 const FleetConsumption = () => import("../views/FleetConsumption.vue");
@@ -114,6 +115,7 @@ const routes = [
   { path: "/driver-analytics", component: DriverAnalytics, meta: { requiresAdmin: true } },
   { path: "/warehouse-picker-analytics", component: WarehousePickerAnalytics, meta: { requiresAdmin: true } },
   { path: "/warehouse-picking", component: WarehousePicking, meta: { allowedRoles: [ADMIN_ROLE, WAREHOUSE_ROLE] } },
+  { path: '/picking-supervision', component: PickingSupervisor, meta: { allowedRoles: [ADMIN_ROLE, 'supervisor_picking'] } },
   { path: "/clientes-cadena", component: ClientesCadena, meta: { requiresAdmin: true } },
   { path: "/vehicle-maintenance-history", component: VehicleMaintenanceHistory, meta: { requiresAdmin: true } },
   { path: "/fix-client-address", component: ReportClientLocation, meta: { allowedRoles: [ADMIN_ROLE, DRIVER_ROLE] } },
@@ -172,6 +174,11 @@ router.beforeEach(async (to, from, next) => {
         redirect: to.fullPath,
       },
     });
+    return;
+  }
+
+  if (sessionState.user?.role === 'supervisor_picking' && to.path !== '/picking-supervision') {
+    next('/picking-supervision');
     return;
   }
 

@@ -42,6 +42,7 @@
               <option value="user">Usuario</option>
               <option value="chofer">Chofer</option>
               <option value="almacenista">Almacenista</option>
+              <option value="supervisor_picking">Supervisor de picking</option>
               <option value="admin">Administrador</option>
             </select>
           </label>
@@ -81,6 +82,7 @@
                     <option value="user">Usuario</option>
                     <option value="chofer">Chofer</option>
                     <option value="almacenista">Almacenista</option>
+                    <option value="supervisor_picking">Supervisor de picking</option>
                     <option value="admin">Administrador</option>
                   </select>
                 </td>
@@ -138,6 +140,7 @@
                       <option value="user">Usuario</option>
                       <option value="chofer">Chofer</option>
                       <option value="almacenista">Almacenista</option>
+                      <option value="supervisor_picking">Supervisor de picking</option>
                       <option value="admin">Administrador</option>
                     </select>
                     <button
@@ -261,6 +264,7 @@ const pendingUsers = computed(() => users.value.filter((user) => user?.isApprove
 const approvedUsers = computed(() => users.value.filter((user) => user?.isApproved !== false));
 
 function formatRoleLabel(role) {
+  if (role === 'supervisor_picking') return 'Supervisor de picking';
   if (role === "admin") {
     return "Administrador";
   }
@@ -276,7 +280,7 @@ function formatRoleLabel(role) {
   return "Usuario";
 }
 
-const MANAGEABLE_ROLES = ["admin", "chofer", "almacenista"];
+const MANAGEABLE_ROLES = ["admin", "chofer", "almacenista", "supervisor_picking"];
 
 function formatDate(value) {
   if (!value) {
