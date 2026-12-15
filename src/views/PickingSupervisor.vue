@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { pickingRequest } from '../services/pickingSupervisionApi';
 
 const search = ref('');
@@ -10,6 +10,8 @@ const total = ref(0);
 const reports = ref([]);
 const reportsLoaded = ref(false);
 const assignments = ref([]);
+const phoneIds = ['1', '2', '3', '4', '5'];
+const occupiedPhones = computed(() => new Set(assignments.value.filter(assignment => assignment.active).map(assignment => assignment.numeroTelefono)));
 const pickers = ref([]);
 const userId = ref('');
 const numeroTelefono = ref('');
@@ -80,10 +82,10 @@ onMounted(async () => {
       <h2>Asignacion de picking y telefonos</h2>
       <form class="toolbar" @submit.prevent="assignPhone">
         <label>Pickeador<select v-model="userId" required><option value="">Seleccionar</option><option v-for="picker in pickers" :key="picker._id" :value="picker._id">{{ picker.username }}</option></select></label>
-        <label>Numero de telefono<input v-model="numeroTelefono" type="tel" required maxlength="25" /></label>
+        <label>Equipo de picking<select v-model="numeroTelefono" required><option value="">Seleccionar equipo</option><option v-for="phoneId in phoneIds" :key="phoneId" :value="phoneId" :disabled="occupiedPhones.has(phoneId)">Equipo {{ phoneId }}{{ occupiedPhones.has(phoneId) ? ' (Asignado)' : '' }}</option></select></label>
         <button :disabled="busy" type="submit"><i class="mdi mdi-cellphone" aria-hidden="true" /> Asignar telefono</button>
       </form>
-      <div class="table-scroll"><table><thead><tr><th>Telefono</th><th>Asignado a</th><th>Entregado</th><th>Entregado por</th><th>Devuelto</th><th>Recibido por</th><th>Estado</th></tr></thead><tbody>
+      <div class="table-scroll"><table><thead><tr><th>Equipo</th><th>Asignado a</th><th>Entregado</th><th>Entregado por</th><th>Devuelto</th><th>Recibido por</th><th>Estado</th></tr></thead><tbody>
         <tr v-for="assignment in assignments" :key="assignment._id"><td>{{ assignment.numeroTelefono }}</td><td>{{ assignment.username }}</td><td>{{ dateTime(assignment.assignedAt) }}</td><td>{{ assignment.assignedBy }}</td><td>{{ dateTime(assignment.releasedAt) }}</td><td>{{ assignment.releasedBy || '-' }}</td><td><button v-if="assignment.active" type="button" :disabled="busy" @click="releasePhone(assignment)">Registrar devolucion</button><span v-else>Devuelto</span></td></tr>
         <tr v-if="!assignments.length"><td colspan="7">Sin asignaciones registradas.</td></tr>
       </tbody></table></div>
@@ -97,7 +99,7 @@ onMounted(async () => {
         <label>Hasta<input v-model="to" type="date" /></label>
         <button :disabled="busy" type="submit"><i class="mdi mdi-magnify" aria-hidden="true" /> Buscar</button>
       </form>
-      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>ID picking</th><th>Pedido</th><th>Responsable</th><th>Zona</th><th>Metodo</th><th>Telefono</th><th>Cajas</th></tr></thead>
+      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>ID picking</th><th>Pedido</th><th>Responsable</th><th>Zona</th><th>Metodo</th><th>Equipo</th><th>Cajas</th></tr></thead>
         <tbody><tr v-for="report in reports" :key="report._id"><td>{{ dateTime(report.fechaHoraRegistro) }}</td><td>{{ report.idPicking || 'No registrado' }}</td><td>{{ report.numeroPedido }}</td><td>{{ report.responsableId }}</td><td>{{ report.zonaPicking || 'No registrada' }}</td><td>{{ report.metodoPicking || 'No registrado' }}</td><td>{{ report.numeroTelefono || 'No registrado' }}</td><td>{{ report.numeroCajas }}</td></tr>
           <tr v-if="!reports.length"><td colspan="8">{{ busy ? 'Consultando...' : 'Sin registros para esta busqueda.' }}</td></tr>
         </tbody></table></div>

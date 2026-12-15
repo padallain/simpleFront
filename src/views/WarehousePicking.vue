@@ -290,7 +290,7 @@ onMounted(() => {
       <div class="form-card">
         <section class="phone-custody">
           <h2>Mi telefono de picking</h2>
-          <p v-if="phoneAssignment"><strong>{{ phoneAssignment.numeroTelefono }}</strong> · Entregado: {{ new Date(phoneAssignment.assignedAt).toLocaleString('es-VE') }}</p>
+          <p v-if="phoneAssignment"><strong>Equipo {{ phoneAssignment.numeroTelefono }}</strong> · Entregado: {{ new Date(phoneAssignment.assignedAt).toLocaleString('es-VE') }}</p>
           <p v-else>Sin telefono asignado.</p>
           <button class="clear-btn" type="button" :disabled="phoneBusy" @click="loadPhone">Actualizar</button>
           <button v-if="phoneAssignment" class="clear-btn" type="button" :disabled="phoneBusy" @click="releasePhone">Devolver telefono</button>
@@ -389,7 +389,7 @@ onMounted(() => {
           <label class="form-group">ID del picking<input v-model="idPicking" type="text" maxlength="100" required /></label>
           <label class="form-group">Zona del picking<input v-model="zonaPicking" type="text" maxlength="100" required /></label>
           <label class="form-group">Metodo de picking<select v-model="metodoPicking"><option v-for="method in pickingMethods" :key="method">{{ method }}</option></select></label>
-          <label class="form-group">Numero de telefono<input :value="phoneAssignment?.numeroTelefono || 'Sin asignar'" readonly /></label>
+          <label class="form-group">Equipo asignado<input :value="phoneAssignment?.numeroTelefono || 'Sin asignar'" readonly /></label>
           <div class="form-group form-group-full">
             <label>Almacenista en sesion</label>
             <div class="session-pill" :class="{ 'session-pill-error': !responsableId }">
