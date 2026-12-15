@@ -593,6 +593,10 @@ export async function updateUserRoleByAdmin({ userId, role }) {
     throw new Error(result?.message || "No se pudo actualizar el rol");
   }
 
+  if (result?.user?.role !== role) {
+    throw new Error('El servidor no guardo el rol seleccionado. Actualiza el backend con soporte para Supervisor de picking y vuelve a intentarlo.');
+  }
+
   return result;
 }
 

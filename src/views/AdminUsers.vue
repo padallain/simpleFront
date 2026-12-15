@@ -312,13 +312,8 @@ function setUsers(nextUsers) {
       return;
     }
 
-    if (!approvalRoles[userId]) {
-      approvalRoles[userId] = MANAGEABLE_ROLES.includes(user.role) ? user.role : "user";
-    }
-
-    if (!roleDrafts[userId]) {
-      roleDrafts[userId] = MANAGEABLE_ROLES.includes(user.role) ? user.role : "user";
-    }
+    approvalRoles[userId] = MANAGEABLE_ROLES.includes(user.role) ? user.role : "user";
+    roleDrafts[userId] = approvalRoles[userId];
 
     if (!passwordDrafts[userId]) {
       passwordDrafts[userId] = "";
@@ -331,12 +326,17 @@ async function loadAllData() {
   errorMessage.value = "";
 
   try {
-    const [result, reporterResult] = await Promise.all([
+    const [usersResult, reportersResult] = await Promise.allSettled([
       fetchAdminUsers(),
       fetchReporterUsersByAdmin(),
     ]);
-    setUsers(result?.users || []);
-    reporterUsers.value = Array.isArray(reporterResult?.reporters) ? reporterResult.reporters : [];
+    if (usersResult.status === 'rejected') throw usersResult.reason;
+    setUsers(usersResult.value?.users || []);
+    reporterUsers.value = reportersResult.status === 'fulfilled' && Array.isArray(reportersResult.value?.reporters)
+      ? reportersResult.value.reporters : [];
+    if (reportersResult.status === 'rejected') {
+      errorMessage.value = 'Los usuarios estan disponibles, pero no se pudo cargar la actividad de reporteros.';
+    }
   } catch (error) {
     errorMessage.value = error.message || "No se pudo cargar la administracion de usuarios.";
   } finally {
@@ -354,8 +354,12 @@ async function changeUserRole(userId, role) {
   feedbackMessage.value = "";
 
   try {
-    await updateUserRoleByAdmin({ userId, role });
-    feedbackMessage.value = "Rol actualizado correctamente.";
+    const result = await updateUserRoleByAdmin({ userId, role });
+    const user = users.value.find(value => String(value._id || value.id) === String(userId));
+    if (user) user.role = result.user.role;
+    roleDrafts[userId] = result.user.role;
+    approvalRoles[userId] = result.user.role;
+    feedbackMessage.value = `Rol actualizado a ${formatRoleLabel(result.user.role)}.`;
     await loadAllData();
   } catch (error) {
     errorMessage.value = error.message || "No se pudo actualizar el rol.";
