@@ -8,6 +8,7 @@ const to = ref('');
 const page = ref(1);
 const total = ref(0);
 const reports = ref([]);
+const reportsLoaded = ref(false);
 const assignments = ref([]);
 const pickers = ref([]);
 const userId = ref('');
@@ -24,6 +25,7 @@ async function loadReports(targetPage = 1) {
     reports.value = result.reports;
     total.value = result.total;
     page.value = result.page;
+    reportsLoaded.value = true;
   } catch (failure) { error.value = failure.message; }
   finally { busy.value = false; }
 }
@@ -32,6 +34,10 @@ async function loadPhones() {
   const result = await pickingRequest('/phones');
   assignments.value = result.assignments;
   pickers.value = result.pickers;
+}
+
+async function toggleReports(event) {
+  if (event.target.open && !reportsLoaded.value) await loadReports();
 }
 
 async function assignPhone() {
@@ -61,7 +67,6 @@ async function releasePhone(assignment) {
 
 const dateTime = value => value ? new Date(value).toLocaleString('es-VE') : 'En custodia';
 onMounted(async () => {
-  await loadReports();
   try { await loadPhones(); } catch (failure) { error.value = failure.message; }
 });
 </script>
@@ -72,21 +77,7 @@ onMounted(async () => {
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <section>
-      <h2>Pickings registrados <span>{{ total }}</span></h2>
-      <form class="toolbar" @submit.prevent="loadReports(1)">
-        <label>Buscar<input v-model="search" placeholder="ID, pedido, zona, responsable o telefono" type="search" /></label>
-        <label>Desde<input v-model="from" type="date" /></label>
-        <label>Hasta<input v-model="to" type="date" /></label>
-        <button :disabled="busy" type="submit"><i class="mdi mdi-magnify" aria-hidden="true" /> Buscar</button>
-      </form>
-      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>ID picking</th><th>Pedido</th><th>Responsable</th><th>Zona</th><th>Metodo</th><th>Telefono</th><th>Cajas</th></tr></thead>
-        <tbody><tr v-for="report in reports" :key="report._id"><td>{{ dateTime(report.fechaHoraRegistro) }}</td><td>{{ report.idPicking || 'No registrado' }}</td><td>{{ report.numeroPedido }}</td><td>{{ report.responsableId }}</td><td>{{ report.zonaPicking || 'No registrada' }}</td><td>{{ report.metodoPicking || 'No registrado' }}</td><td>{{ report.numeroTelefono || 'No registrado' }}</td><td>{{ report.numeroCajas }}</td></tr>
-          <tr v-if="!reports.length"><td colspan="8">{{ busy ? 'Consultando...' : 'Sin registros para esta busqueda.' }}</td></tr>
-        </tbody></table></div>
-      <nav class="pagination" aria-label="Paginas de picking"><button type="button" title="Pagina anterior" aria-label="Pagina anterior" :disabled="busy || page === 1" @click="loadReports(page - 1)"><i class="mdi mdi-chevron-left" /></button><span>Pagina {{ page }} de {{ Math.max(1, Math.ceil(total / 50)) }}</span><button type="button" title="Pagina siguiente" aria-label="Pagina siguiente" :disabled="busy || page * 50 >= total" @click="loadReports(page + 1)"><i class="mdi mdi-chevron-right" /></button></nav>
-    </section>
-    <section>
-      <h2>Custodia de telefonos</h2>
+      <h2>Asignacion de picking y telefonos</h2>
       <form class="toolbar" @submit.prevent="assignPhone">
         <label>Pickeador<select v-model="userId" required><option value="">Seleccionar</option><option v-for="picker in pickers" :key="picker._id" :value="picker._id">{{ picker.username }}</option></select></label>
         <label>Numero de telefono<input v-model="numeroTelefono" type="tel" required maxlength="25" /></label>
@@ -97,6 +88,22 @@ onMounted(async () => {
         <tr v-if="!assignments.length"><td colspan="7">Sin asignaciones registradas.</td></tr>
       </tbody></table></div>
     </section>
+    <section>
+      <details class="reports-disclosure" @toggle="toggleReports">
+      <summary><i class="mdi mdi-chevron-right" aria-hidden="true" /> Pickings realizados <span v-if="reportsLoaded">({{ total }})</span></summary>
+      <form class="toolbar" @submit.prevent="loadReports(1)">
+        <label>Numero de picking o pedido<input v-model="search" placeholder="Ej. PK-001 o PED-001" type="search" /></label>
+        <label>Desde<input v-model="from" type="date" /></label>
+        <label>Hasta<input v-model="to" type="date" /></label>
+        <button :disabled="busy" type="submit"><i class="mdi mdi-magnify" aria-hidden="true" /> Buscar</button>
+      </form>
+      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>ID picking</th><th>Pedido</th><th>Responsable</th><th>Zona</th><th>Metodo</th><th>Telefono</th><th>Cajas</th></tr></thead>
+        <tbody><tr v-for="report in reports" :key="report._id"><td>{{ dateTime(report.fechaHoraRegistro) }}</td><td>{{ report.idPicking || 'No registrado' }}</td><td>{{ report.numeroPedido }}</td><td>{{ report.responsableId }}</td><td>{{ report.zonaPicking || 'No registrada' }}</td><td>{{ report.metodoPicking || 'No registrado' }}</td><td>{{ report.numeroTelefono || 'No registrado' }}</td><td>{{ report.numeroCajas }}</td></tr>
+          <tr v-if="!reports.length"><td colspan="8">{{ busy ? 'Consultando...' : 'Sin registros para esta busqueda.' }}</td></tr>
+        </tbody></table></div>
+      <nav class="pagination" aria-label="Paginas de picking"><button type="button" title="Pagina anterior" aria-label="Pagina anterior" :disabled="busy || page === 1" @click="loadReports(page - 1)"><i class="mdi mdi-chevron-left" /></button><span>Pagina {{ page }} de {{ Math.max(1, Math.ceil(total / 50)) }}</span><button type="button" title="Pagina siguiente" aria-label="Pagina siguiente" :disabled="busy || page * 50 >= total" @click="loadReports(page + 1)"><i class="mdi mdi-chevron-right" /></button></nav>
+      </details>
+    </section>
   </main>
 </template>
 
@@ -104,6 +111,10 @@ onMounted(async () => {
 .supervision-page { max-width: 1500px; margin: auto; padding: 24px; color: #e8f3f2; }
 header p { color: #9cd5c1; margin: 0; } h1 { font-size: 28px; } h2 { font-size: 20px; } h2 span { color: #9cd5c1; }
 section { padding: 20px 0; border-top: 1px solid #426465; }
+.reports-disclosure > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 20px; list-style: none; }
+.reports-disclosure > summary::-webkit-details-marker { display: none; }
+.reports-disclosure[open] > summary .mdi { transform: rotate(90deg); }
+.reports-disclosure > summary:focus-visible { outline: 3px solid #f4c765; outline-offset: 4px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
 label { display: grid; gap: 6px; min-width: 160px; } label:first-child { flex: 1; }
 input, select { min-width: 0; width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #426465; border-radius: 6px; color: #17312d; background: #fff; }
