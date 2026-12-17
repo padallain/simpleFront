@@ -56,12 +56,12 @@ async function assignPhone() {
 }
 
 async function releasePhone(assignment) {
-  if (!window.confirm(`Confirmas la devolucion del telefono ${assignment.numeroTelefono}?`)) return;
+  if (!window.confirm(`Desasignar el equipo ${assignment.numeroTelefono} de ${assignment.username}? Se registrara quien lo retiro.`)) return;
   busy.value = true;
   error.value = '';
   try {
     await pickingRequest(`/phones/${assignment._id}/release`, { method: 'PATCH' });
-    notice.value = 'Devolucion registrada.';
+    notice.value = `Equipo ${assignment.numeroTelefono} desasignado de ${assignment.username}.`;
     await loadPhones();
   } catch (failure) { error.value = failure.message; }
   finally { busy.value = false; }
@@ -86,7 +86,7 @@ onMounted(async () => {
         <button :disabled="busy" type="submit"><i class="mdi mdi-cellphone" aria-hidden="true" /> Asignar telefono</button>
       </form>
       <div class="table-scroll"><table><thead><tr><th>Equipo</th><th>Asignado a</th><th>Entregado</th><th>Entregado por</th><th>Devuelto</th><th>Recibido por</th><th>Estado</th></tr></thead><tbody>
-        <tr v-for="assignment in assignments" :key="assignment._id"><td>{{ assignment.numeroTelefono }}</td><td>{{ assignment.username }}</td><td>{{ dateTime(assignment.assignedAt) }}</td><td>{{ assignment.assignedBy }}</td><td>{{ dateTime(assignment.releasedAt) }}</td><td>{{ assignment.releasedBy || '-' }}</td><td><button v-if="assignment.active" type="button" :disabled="busy" @click="releasePhone(assignment)">Registrar devolucion</button><span v-else>Devuelto</span></td></tr>
+        <tr v-for="assignment in assignments" :key="assignment._id"><td>{{ assignment.numeroTelefono }}</td><td>{{ assignment.username }}</td><td>{{ dateTime(assignment.assignedAt) }}</td><td>{{ assignment.assignedBy }}</td><td>{{ dateTime(assignment.releasedAt) }}</td><td>{{ assignment.releasedBy || '-' }}</td><td><button v-if="assignment.active" type="button" :disabled="busy" @click="releasePhone(assignment)"><i class="mdi mdi-link-off" aria-hidden="true" /> Desasignar equipo</button><span v-else>Desasignado</span></td></tr>
         <tr v-if="!assignments.length"><td colspan="7">Sin asignaciones registradas.</td></tr>
       </tbody></table></div>
     </section>
