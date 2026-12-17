@@ -7,8 +7,6 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:800
 const TODAY_DATE = new Date().toISOString().slice(0, 10);
 
 const sessionUser = ref(getAuthState().user || null);
-const numeroPedido = ref("");
-const numeroCajas = ref("");
 const idPicking = ref('');
 const zonaPicking = ref('');
 const metodoPicking = ref('Por pedido');
@@ -40,13 +38,10 @@ const responsableId = computed(() => {
   return String(user.username || user.email || user.id || "").trim().toUpperCase();
 });
 
-const fieldErrors = ref({
-  numeroPedido: "",
-  numeroCajas: "",
-});
+const fieldErrors = ref({});
 
 function resetFieldErrors() {
-  fieldErrors.value = { numeroPedido: "", numeroCajas: "" };
+  fieldErrors.value = {};
 }
 
 function clearFieldError(field) {
@@ -64,25 +59,13 @@ function validateForm() {
     errors.push(msg);
   }
 
-  if (!numeroPedido.value.trim()) {
-    const msg = "Falta el ID del pedido.";
-    errors.push(msg);
-    fieldErrors.value.numeroPedido = msg;
-  }
-
-  const cajasNum = Number(numeroCajas.value);
-  if (!numeroCajas.value || !Number.isInteger(cajasNum) || cajasNum < 1) {
-    const msg = "El numero de cajas debe ser un entero mayor a 0.";
-    errors.push(msg);
-    fieldErrors.value.numeroCajas = msg;
-  }
-
   return errors;
 }
 
 function resetForm() {
-  numeroPedido.value = "";
-  numeroCajas.value = "";
+  idPicking.value = '';
+  zonaPicking.value = '';
+  metodoPicking.value = 'Por pedido';
   resetFieldErrors();
 }
 
@@ -189,8 +172,6 @@ async function registrarPicking() {
 
   try {
     const payload = {
-      numeroPedido: numeroPedido.value.trim(),
-      numeroCajas: Number(numeroCajas.value),
       idPicking: idPicking.value.trim(),
       zonaPicking: zonaPicking.value.trim(),
       metodoPicking: metodoPicking.value,
@@ -207,8 +188,8 @@ async function registrarPicking() {
     if (response.ok) {
       lastReceipt.value = {
         responsableId: String(result?.pickingReport?.responsableId || responsableId.value).trim(),
-        numeroPedido: payload.numeroPedido,
-        numeroCajas: payload.numeroCajas,
+        idPicking: payload.idPicking,
+        zonaPicking: payload.zonaPicking,
         time: new Date().toLocaleTimeString("es-ES", {
           hour: "2-digit",
           minute: "2-digit",
@@ -224,8 +205,8 @@ async function registrarPicking() {
     } else if (response.status === 409) {
       serverResponse.value = {
         type: "error",
-        title: "Pedido duplicado",
-        message: result?.message || "Ese numero de pedido ya fue registrado.",
+        title: "ID de picking duplicado",
+        message: result?.message || "Ese ID de picking ya fue registrado.",
       };
     } else {
       serverResponse.value = {
@@ -283,7 +264,7 @@ onMounted(() => {
         <p class="page-kicker">Almacen</p>
         <h1 class="page-title">Registro de Picking</h1>
         <p class="page-subtitle">
-          Registra el pedido que terminaste de picar. El almacenista se toma directamente de la sesion iniciada.
+          Registra el picking completado. El almacenista se toma directamente de la sesion iniciada.
         </p>
       </div>
 
@@ -322,12 +303,8 @@ onMounted(() => {
 
           <div class="summary-grid">
             <article class="summary-stat-card">
-              <span>Pedidos en {{ formatSummaryDateLabel(summaryDate) }}</span>
+              <span>Pickings en {{ formatSummaryDateLabel(summaryDate) }}</span>
               <strong>{{ dailySummary.totalPedidos }}</strong>
-            </article>
-            <article class="summary-stat-card">
-              <span>Cajas registradas</span>
-              <strong>{{ dailySummary.totalCajas }}</strong>
             </article>
             <article class="summary-stat-card">
               <span>Meta diaria</span>
@@ -338,10 +315,10 @@ onMounted(() => {
           <div class="summary-alert" :class="dailySummary.isLowPicking ? 'summary-alert-low' : 'summary-alert-ok'">
             <strong>{{ dailySummary.isLowPicking ? 'Picking bajo' : 'Meta cumplida' }}</strong>
             <p v-if="dailySummary.isLowPicking">
-              Llevas {{ dailySummary.totalPedidos }} pedidos. Te faltan {{ dailySummary.faltanPedidos }} para llegar a la meta del dia.
+              Llevas {{ dailySummary.totalPedidos }} pickings. Te faltan {{ dailySummary.faltanPedidos }} para llegar a la meta del dia.
             </p>
             <p v-else>
-              Ya alcanzaste o superaste la meta diaria con {{ dailySummary.totalPedidos }} pedidos registrados.
+              Ya alcanzaste o superaste la meta diaria con {{ dailySummary.totalPedidos }} pickings registrados.
             </p>
           </div>
 
@@ -354,11 +331,10 @@ onMounted(() => {
             <p v-if="!recentReports.length" class="summary-empty">No tienes pickings registrados para esa fecha.</p>
 
             <div v-else class="summary-history-list">
-              <article v-for="report in recentReports" :key="report._id || `${report.numeroPedido}-${report.fechaHoraRegistro}`" class="summary-history-item">
+              <article v-for="report in recentReports" :key="report._id || `${report.idPicking}-${report.fechaHoraRegistro}`" class="summary-history-item">
                 <div>
-                  <strong>{{ report.numeroPedido }}</strong>
-                  <p>{{ report.numeroCajas }} cajas</p>
-                  <p>{{ report.idPicking || 'ID no registrado' }} · {{ report.zonaPicking || 'Sin zona' }} · {{ report.metodoPicking || 'Sin metodo' }} · {{ report.numeroTelefono || 'Sin telefono' }}</p>
+                  <strong>{{ report.idPicking || 'ID no registrado' }}</strong>
+                  <p>{{ report.zonaPicking || 'Sin zona' }} · {{ report.metodoPicking || 'Sin metodo' }} · Equipo {{ report.numeroTelefono || 'sin asignar' }}</p>
                 </div>
                 <span>{{ formatReportTime(report.fechaHoraRegistro) }}</span>
               </article>
@@ -379,7 +355,7 @@ onMounted(() => {
             <span class="submission-check" aria-hidden="true">✓</span>
             <div>
               <strong>Reporte confirmado</strong>
-              <p>Pedido {{ lastReceipt.numeroPedido }} · {{ lastReceipt.numeroCajas }} cajas · {{ lastReceipt.time }}</p>
+              <p>{{ lastReceipt.idPicking }} · {{ lastReceipt.zonaPicking }} · {{ lastReceipt.time }}</p>
             </div>
           </div>
         </div>
@@ -397,34 +373,6 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="numeroPedido">ID del pedido</label>
-            <input
-              id="numeroPedido"
-              type="text"
-              v-model="numeroPedido"
-              :class="{ 'input-error': fieldErrors.numeroPedido }"
-              placeholder="Ej. PED-2024-001"
-              autocomplete="off"
-              @input="clearFieldError('numeroPedido')"
-            />
-            <p v-if="fieldErrors.numeroPedido" class="field-error">{{ fieldErrors.numeroPedido }}</p>
-          </div>
-
-          <div class="form-group form-group-full">
-            <label for="numeroCajas">Numero de cajas</label>
-            <input
-              id="numeroCajas"
-              type="number"
-              inputmode="numeric"
-              v-model="numeroCajas"
-              :class="{ 'input-error': fieldErrors.numeroCajas }"
-              placeholder="Ej. 12"
-              min="1"
-              @input="clearFieldError('numeroCajas')"
-            />
-            <p v-if="fieldErrors.numeroCajas" class="field-error">{{ fieldErrors.numeroCajas }}</p>
-          </div>
         </fieldset>
 
         <div class="button-group">
@@ -461,7 +409,7 @@ onMounted(() => {
           <span class="mobile-status-icon mobile-status-icon-success" aria-hidden="true">✓</span>
           <div>
             <strong>Picking guardado</strong>
-            <p>Pedido {{ lastReceipt.numeroPedido }} · {{ lastReceipt.numeroCajas }} cajas · {{ lastReceipt.time }}</p>
+            <p>{{ lastReceipt.idPicking }} · {{ lastReceipt.zonaPicking }} · {{ lastReceipt.time }}</p>
           </div>
         </div>
 

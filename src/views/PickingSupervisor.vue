@@ -94,14 +94,14 @@ onMounted(async () => {
       <details class="reports-disclosure" @toggle="toggleReports">
       <summary><i class="mdi mdi-chevron-right" aria-hidden="true" /> Pickings realizados <span v-if="reportsLoaded">({{ total }})</span></summary>
       <form class="toolbar" @submit.prevent="loadReports(1)">
-        <label>Numero de picking o pedido<input v-model="search" placeholder="Ej. PK-001 o PED-001" type="search" /></label>
+        <label>ID del picking<input v-model="search" placeholder="Ej. PK-001" type="search" /></label>
         <label>Desde<input v-model="from" type="date" /></label>
         <label>Hasta<input v-model="to" type="date" /></label>
         <button :disabled="busy" type="submit"><i class="mdi mdi-magnify" aria-hidden="true" /> Buscar</button>
       </form>
-      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>ID picking</th><th>Pedido</th><th>Responsable</th><th>Zona</th><th>Metodo</th><th>Equipo</th><th>Cajas</th></tr></thead>
-        <tbody><tr v-for="report in reports" :key="report._id"><td>{{ dateTime(report.fechaHoraRegistro) }}</td><td>{{ report.idPicking || 'No registrado' }}</td><td>{{ report.numeroPedido }}</td><td>{{ report.responsableId }}</td><td>{{ report.zonaPicking || 'No registrada' }}</td><td>{{ report.metodoPicking || 'No registrado' }}</td><td>{{ report.numeroTelefono || 'No registrado' }}</td><td>{{ report.numeroCajas }}</td></tr>
-          <tr v-if="!reports.length"><td colspan="8">{{ busy ? 'Consultando...' : 'Sin registros para esta busqueda.' }}</td></tr>
+      <div class="table-scroll"><table><thead><tr><th>Fecha</th><th>ID picking</th><th>Responsable</th><th>Zona</th><th>Metodo</th><th>Equipo</th></tr></thead>
+        <tbody><tr v-for="report in reports" :key="report._id"><td>{{ dateTime(report.fechaHoraRegistro) }}</td><td>{{ report.idPicking || 'No registrado' }}</td><td>{{ report.responsableId }}</td><td>{{ report.zonaPicking || 'No registrada' }}</td><td>{{ report.metodoPicking || 'No registrado' }}</td><td>{{ report.numeroTelefono || 'No registrado' }}</td></tr>
+          <tr v-if="!reports.length"><td colspan="6">{{ busy ? 'Consultando...' : 'Sin registros para esta busqueda.' }}</td></tr>
         </tbody></table></div>
       <nav class="pagination" aria-label="Paginas de picking"><button type="button" title="Pagina anterior" aria-label="Pagina anterior" :disabled="busy || page === 1" @click="loadReports(page - 1)"><i class="mdi mdi-chevron-left" /></button><span>Pagina {{ page }} de {{ Math.max(1, Math.ceil(total / 50)) }}</span><button type="button" title="Pagina siguiente" aria-label="Pagina siguiente" :disabled="busy || page * 50 >= total" @click="loadReports(page + 1)"><i class="mdi mdi-chevron-right" /></button></nav>
       </details>
